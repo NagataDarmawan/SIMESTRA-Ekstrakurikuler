@@ -1,0 +1,252 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int              @id @default(autoincrement())
+  nama         String           @db.VarChar(100)
+  email        String           @unique @db.VarChar(150)
+  password     String           @db.VarChar(255)
+  role         Role
+  isActive     Boolean          @default(true) @map("is_active")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  dokumentasi  Dokumentasi[]
+  assignments  PengelolaEkskul?
+  logAktivitas LogAktivitas[]
+
+  @@map("users")
+}
+
+model Ekstrakurikuler {
+  id           Int               @id @default(autoincrement())
+  nama         String            @db.VarChar(100)
+  kategori     String            @db.VarChar(50)
+  deskripsi    String?           @db.Text
+  jadwal       String?           @db.VarChar(150)
+  lokasi       String?           @db.VarChar(150)
+  guruPembina  String?           @map("guru_pembina") @db.VarChar(100)
+  status       StatusEkskul      @default(AKTIF)
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+  fotoUrl      String?           @map("foto_url") @db.VarChar(255)
+  keanggotaan  Keanggotaan[]
+  kegiatan     Kegiatan[]
+  pendaftaran  Pendaftaran[]
+  assignments  PengelolaEkskul[]
+  pengurus     PengurusEkskul[]
+  prestasi     Prestasi[]
+  logAktivitas LogAktivitas[]
+
+  @@map("ekstrakurikuler")
+}
+
+model PengelolaEkskul {
+  id                Int             @id @default(autoincrement())
+  userId            Int             @unique @map("user_id")
+  ekstrakurikulerId Int             @map("ekstrakurikuler_id")
+  createdAt         DateTime        @default(now()) @map("created_at")
+  ekstrakurikuler   Ekstrakurikuler @relation(fields: [ekstrakurikulerId], references: [id], onDelete: Cascade)
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([ekstrakurikulerId])
+  @@map("pengelola_ekskul")
+}
+
+model Siswa {
+  id           Int           @id @default(autoincrement())
+  nis          String        @unique @db.VarChar(30)
+  nama         String        @db.VarChar(100)
+  kelas        String        @db.VarChar(30)
+  jenisKelamin JenisKelamin  @map("jenis_kelamin")
+  nomorHp      String        @map("nomor_hp") @db.VarChar(20)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  keanggotaan  Keanggotaan[]
+  pendaftaran  Pendaftaran[]
+
+  @@map("siswa")
+}
+
+model Pendaftaran {
+  id                Int               @id @default(autoincrement())
+  siswaId           Int               @map("siswa_id")
+  ekstrakurikulerId Int               @map("ekstrakurikuler_id")
+  tanggalDaftar     DateTime          @default(now()) @map("tanggal_daftar")
+  sumber            SumberPendaftaran
+  status            StatusPendaftaran @default(MENUNGGU)
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  keanggotaan       Keanggotaan?
+  ekstrakurikuler   Ekstrakurikuler   @relation(fields: [ekstrakurikulerId], references: [id])
+  siswa             Siswa             @relation(fields: [siswaId], references: [id])
+
+  @@unique([siswaId, ekstrakurikulerId])
+  @@index([ekstrakurikulerId, status])
+  @@map("pendaftaran")
+}
+
+model Keanggotaan {
+  id                Int               @id @default(autoincrement())
+  siswaId           Int               @map("siswa_id")
+  ekstrakurikulerId Int               @map("ekstrakurikuler_id")
+  pendaftaranId     Int               @unique @map("pendaftaran_id")
+  tanggal_diterima  DateTime
+  status            StatusKeanggotaan @default(AKTIF)
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  ekstrakurikuler   Ekstrakurikuler   @relation(fields: [ekstrakurikulerId], references: [id])
+  pendaftaran       Pendaftaran       @relation(fields: [pendaftaranId], references: [id])
+  siswa             Siswa             @relation(fields: [siswaId], references: [id])
+  pengurus_ekskul   PengurusEkskul[]
+
+  @@unique([siswaId, ekstrakurikulerId])
+  @@index([ekstrakurikulerId, status])
+  @@map("keanggotaan")
+}
+
+model PengurusEkskul {
+  id                Int             @id @default(autoincrement())
+  ekstrakurikulerId Int             @map("ekstrakurikuler_id")
+  keanggotaan_id    Int
+  jabatan           String          @db.VarChar(80)
+  urutan            Int             @default(1)
+  periode           String?         @db.VarChar(30)
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  ekstrakurikuler   Ekstrakurikuler @relation(fields: [ekstrakurikulerId], references: [id], onDelete: Cascade, map: "fk_pengurus_ekskul_ekstrakurikuler")
+  keanggotaan       Keanggotaan     @relation(fields: [keanggotaan_id], references: [id], onDelete: Cascade, map: "fk_pengurus_ekskul_keanggotaan")
+
+  @@unique([ekstrakurikulerId, keanggotaan_id])
+  @@unique([ekstrakurikulerId, urutan])
+  @@index([keanggotaan_id], map: "fk_pengurus_ekskul_keanggotaan")
+  @@index([ekstrakurikulerId, urutan])
+  @@map("pengurus_ekskul")
+}
+
+model Prestasi {
+  id                Int              @id @default(autoincrement())
+  ekstrakurikulerId Int              @map("ekstrakurikuler_id")
+  nama_kejuaraan    String           @db.VarChar(150)
+  peringkat         String           @db.VarChar(80)
+  tingkat           prestasi_tingkat
+  penyelenggara     String?          @db.VarChar(150)
+  tanggal           DateTime
+  nama_peraih       String           @db.VarChar(150)
+  keterangan        String?          @db.Text
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  ekstrakurikuler   Ekstrakurikuler  @relation(fields: [ekstrakurikulerId], references: [id], onDelete: Cascade, map: "fk_prestasi_ekstrakurikuler")
+
+  @@index([ekstrakurikulerId, tanggal])
+  @@map("prestasi")
+}
+
+model Kegiatan {
+  id                Int             @id @default(autoincrement())
+  ekstrakurikulerId Int             @map("ekstrakurikuler_id")
+  nama              String          @db.VarChar(150)
+  tanggal           DateTime
+  lokasi            String?         @db.VarChar(150)
+  deskripsi         String?         @db.Text
+  status            kegiatan_status @default(RENCANA)
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  dokumentasi       Dokumentasi[]
+  ekstrakurikuler   Ekstrakurikuler @relation(fields: [ekstrakurikulerId], references: [id])
+
+  @@index([ekstrakurikulerId, tanggal])
+  @@map("kegiatan")
+}
+
+model Dokumentasi {
+  id          Int      @id @default(autoincrement())
+  kegiatanId  Int      @map("kegiatan_id")
+  uploader_id Int?
+  judul       String   @db.VarChar(150)
+  deskripsi   String?  @db.Text
+  filePath    String   @map("file_path") @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updated_at  DateTime
+  kegiatan    Kegiatan @relation(fields: [kegiatanId], references: [id], onDelete: Cascade)
+  users       User?    @relation(fields: [uploader_id], references: [id])
+
+  @@index([kegiatanId])
+  @@index([uploader_id], map: "dokumentasi_uploader_id_fkey")
+  @@map("dokumentasi")
+}
+
+model LogAktivitas {
+  id                Int      @id @default(autoincrement())
+  userId            Int?     @map("user_id")
+  ekstrakurikulerId Int?     @map("ekstrakurikuler_id")
+  modul             String   @db.VarChar(50)
+  aksi              String   @db.VarChar(30)
+  deskripsi         String   @db.Text
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  user            User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ekstrakurikuler Ekstrakurikuler? @relation(fields: [ekstrakurikulerId], references: [id], onDelete: SetNull)
+
+  @@index([ekstrakurikulerId, createdAt])
+  @@index([createdAt])
+  @@map("log_aktivitas")
+}
+
+model sessions {
+  session_id String  @id @db.VarChar(128)
+  expires    Int     @db.UnsignedInt
+  data       String? @db.MediumText
+}
+
+enum Role {
+  SUPERADMIN
+  PENGELOLA
+}
+
+enum StatusEkskul {
+  AKTIF
+  TIDAK_AKTIF
+}
+
+enum JenisKelamin {
+  L
+  P
+}
+
+enum SumberPendaftaran {
+  ONLINE
+  MANUAL
+}
+
+enum StatusPendaftaran {
+  MENUNGGU
+  DITERIMA
+  DITOLAK
+}
+
+enum StatusKeanggotaan {
+  AKTIF
+  TIDAK_AKTIF
+}
+
+enum prestasi_tingkat {
+  SEKOLAH
+  KECAMATAN
+  KABUPATEN_KOTA
+  PROVINSI
+  NASIONAL
+  INTERNASIONAL
+}
+
+enum kegiatan_status {
+  RENCANA
+  BERLANGSUNG
+  SELESAI
+  DIBATALKAN
+}

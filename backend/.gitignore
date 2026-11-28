@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# File upload lokal (dokumentasi kegiatan)
+uploads/*
+!uploads/.gitkeep
+uploads/dokumentasi/*
+!uploads/dokumentasi/.gitkeep
+
+# AI / Editor assistant folders
+.agents/
+.claude/
+.cursor/
+.devin/
+.vscode/
+.idea/
+
+# Logs & OS files
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
